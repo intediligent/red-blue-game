@@ -1,0 +1,11 @@
+.env
+.venv/
+.uv-cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+runtime/*
+!runtime/.gitkeep
+.DS_Store
+# Non-code article drafts/screenshots kept outside the engineering repository.
+公众号成稿/

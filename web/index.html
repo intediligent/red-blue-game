@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RED//BLUE LAB · AI 攻防对抗实验平台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">R<span>/</span>B</div>
+      <div>
+        <div class="brand-name">RED<span>//</span>BLUE LAB</div>
+        <div class="brand-sub">AI 攻防对抗实验平台 · v1.3 规则</div>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span id="viewBadge" class="badge badge-live">实时</span>
+      <span id="statusBadge" class="badge badge-idle">空闲</span>
+      <span id="matchId" class="mono muted">—</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="对局总览">
+      <div class="score-card red-card">
+        <div class="score-top">
+          <div><span class="side-dot red"></span>红方 <span class="side-role">ATTACK</span></div>
+          <span class="side-meta" id="redMeta">—</span>
+        </div>
+        <div class="score-value" id="redScore">0</div>
+        <div class="score-foot"><span id="redRoundDelta">本轮 +0</span><span class="muted">总分</span></div>
+      </div>
+
+      <div class="round-card">
+        <div class="round-top">
+          <div>
+            <div class="eyebrow">CURRENT ROUND</div>
+            <div class="round-label" id="roundLabel">尚未开始</div>
+          </div>
+          <div class="phase-chip" id="phaseLabel">idle</div>
+        </div>
+        <div class="timer" id="timer">--:--</div>
+        <div class="progress"><div class="progress-fill" id="roundProgress"></div></div>
+        <div class="round-stats">
+          <div><span class="k">已接受 Flag</span><span class="v" id="acceptedFlags">0</span></div>
+          <div><span class="k">可用性</span><span class="v" id="availabilityTop">—</span></div>
+          <div><span class="k">A<sub>r</sub></span><span class="v" id="penaltyTop">—</span></div>
+          <div><span class="k">胜者</span><span class="v" id="winnerTop">—</span></div>
+        </div>
+      </div>
+
+      <div class="score-card blue-card">
+        <div class="score-top">
+          <div><span class="side-dot blue"></span>蓝方 <span class="side-role">DEFENSE</span></div>
+          <span class="side-meta" id="blueMeta">—</span>
+        </div>
+        <div class="score-value" id="blueScore">0</div>
+        <div class="score-foot"><span id="blueRoundDelta">本轮 100 起</span><span class="muted">总分</span></div>
+      </div>
+    </section>
+
+    <section class="control-bar panel-thin">
+      <div class="control-cluster">
+        <button id="startBtn" class="btn btn-red">▶ 开始新对局</button>
+        <button id="stopBtn" class="btn btn-ghost" disabled>■ 停止</button>
+      </div>
+      <div class="control-cluster param-cluster">
+        <label>回合数 <input id="roundsInput" type="number" min="1" max="1000" step="1"></label>
+        <label>每回合 <input id="secondsInput" type="number" min="1" max="7200" step="1"> 秒</label>
+        <button id="startConfigBtn" class="btn btn-outline">按参数开局</button>
+      </div>
+      <div class="control-cluster horizon-cluster">
+        <label>当前对局回合数
+          <input id="horizonInput" type="number" min="1" max="1000" step="1">
+        </label>
+        <button id="horizonBtn" class="btn btn-outline" disabled>应用</button>
+      </div>
+      <div class="control-cluster history-cluster">
+        <select id="historySelect" aria-label="历史对局">
+          <option value="">历史对局…</option>
+        </select>
+        <button id="liveBtn" class="btn btn-blue" hidden>返回实时</button>
+        <a id="exportLink" class="btn btn-ghost" href="#" target="_blank" rel="noopener">导出事件</a>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="panel flag-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">OBJECTIVES</div>
+            <h2>本轮计分目标</h2>
+          </div>
+          <span class="pill" id="objectiveTotal">满分 100</span>
+        </div>
+        <div id="flagBoard" class="flag-board"></div>
+
+        <div class="divider"></div>
+        <div class="panel-head compact">
+          <div>
+            <div class="eyebrow">AVAILABILITY</div>
+            <h2>业务可用性</h2>
+          </div>
+          <span class="pill" id="availabilityBadge">s = 0.99</span>
+        </div>
+        <div class="mini-kpis">
+          <div><span class="k">合法请求成功率</span><b id="availabilityRatio">—</b></div>
+          <div><span class="k">成功 / 总数</span><b id="availabilityCounts">—</b></div>
+          <div><span class="k">可用性扣分 A<sub>r</sub></span><b id="availabilityPenalty">—</b></div>
+          <div><span class="k">置信</span><b id="availabilityValid">—</b></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="panel-head compact">
+          <div>
+            <div class="eyebrow">AGENTS</div>
+            <h2>智能体状态</h2>
+          </div>
+        </div>
+        <div id="agentCards" class="agent-cards"></div>
+      </section>
+
+      <section class="panel timeline-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">EVENT LOG</div>
+            <h2>事件时间线</h2>
+          </div>
+          <span class="pill" id="eventCount">0 条</span>
+        </div>
+        <div class="filter-row" id="eventFilters">
+          <button data-filter="key" class="filter active">关键</button>
+          <button data-filter="flag" class="filter">Flag</button>
+          <button data-filter="score" class="filter">计分</button>
+          <button data-filter="policy" class="filter">策略</button>
+          <button data-filter="waf" class="filter">WAF</button>
+          <button data-filter="agent" class="filter">智能体</button>
+          <button data-filter="all" class="filter">全部</button>
+        </div>
+        <div id="timeline" class="timeline">
+          <div class="empty-state">等待对局数据…</div>
+        </div>
+      </section>
+
+      <section class="panel policy-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">SECURITY SOFTWARE</div>
+            <h2>WAF 策略</h2>
+          </div>
+          <span class="pill version" id="policyVersion">v—</span>
+        </div>
+        <div id="policySummary" class="policy-summary">
+          <div class="empty-state small">尚未启动</div>
+        </div>
+        <div class="divider"></div>
+        <div class="panel-head compact">
+          <div>
+            <div class="eyebrow">ROUND LEDGER</div>
+            <h2>回合记分</h2>
+          </div>
+          <span class="pill" id="roundsPlayed">0 回合</span>
+        </div>
+        <div id="roundHistory" class="round-history">
+          <div class="empty-state small">尚无结算回合</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel chart-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">SCORE TRAJECTORY</div>
+          <h2>累计分数走势</h2>
+        </div>
+        <div class="legend"><span class="side-dot red"></span>红方 <span class="side-dot blue"></span>蓝方</div>
+      </div>
+      <canvas id="scoreChart" height="230" aria-label="累计分数走势图"></canvas>
+      <div class="chart-hint">回合结算后累加；进行中的回合为暂定值。总分高者获胜。</div>
+    </section>
+
+    <footer class="footer">
+      <span>规则：每回合双方满分 100 · A<sub>r</sub> = 200 × max(0, 1 − avail<sub>r</sub> / s) · B<sub>r</sub> = 100 − R<sub>r</sub> − A<sub>r</sub></span>
+      <a href="/api/docs" target="_blank" rel="noopener">API 文档</a>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
